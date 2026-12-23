@@ -9,7 +9,7 @@ if [ "$(id -u)" = "0" ]; then
 fi
 
 echo "[minha-farmacia] Aplicando migrações Prisma..."
-node ./node_modules/prisma/build/index.js migrate deploy
+node /app/prisma-cli/node_modules/prisma/build/index.js migrate deploy --schema=/app/prisma/schema.prisma
 
 echo "[minha-farmacia] Garantindo seed idempotente (AppConfig e perfis padrão)..."
 node -e '
