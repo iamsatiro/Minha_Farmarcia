@@ -3,6 +3,11 @@ set -e
 
 mkdir -p /app/data /app/uploads/prescriptions
 
+if [ "$(id -u)" = "0" ]; then
+  chown -R nextjs:nodejs /app/data /app/uploads
+  exec runuser -u nextjs -- "$0" "$@"
+fi
+
 echo "[minha-farmacia] Aplicando migrações Prisma..."
 node ./node_modules/prisma/build/index.js migrate deploy
 
