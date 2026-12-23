@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+.git
+.env
+.env.*
+!.env.example
+data
+uploads
+coverage
+tests
+.agents
+.reversa
+_reversa_sdd
+_reversa_forward
+*.md
+!README.md

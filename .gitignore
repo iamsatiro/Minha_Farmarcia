@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local persistent data
+data/
+uploads/
+*.db
+*.db-wal
+*.db-shm
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Reversa personal overrides
+.reversa/config.user.toml
+
+# Coverage / tests
+coverage/
+*.tsbuildinfo

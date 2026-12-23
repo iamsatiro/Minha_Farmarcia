@@ -1,0 +1,1 @@
+{"ts":"2026-12-23T01:03:20Z","feature":"005-comparador-dosagens-e-vitaminas","phase":"all","completed":["T001","T002","T003","T004","T005","T006","T007","T008","T009","T010","T011","T012","T013","T014","T015","T016","T017","T018","T019"],"tests":"13 files, 41 passed","smoke":"150+37.5=187.5mcg, diff-ingredient 400, vitamin R$/1000 UI, backup verified"}

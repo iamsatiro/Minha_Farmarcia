@@ -1,0 +1,1 @@
+{"ts":"2026-12-22T19:58:00Z","feature":"003-estoque-fefo-e-posologia","phase":"all","completed":["T001","T002","T003","T004","T005","T006","T007","T008","T009","T010","T011","T012","T013","T014","T015","T016","T017","T018","T019"],"tests":"9 files, 32 passed","smoke":"FEFO, 3x idempotency, reconcile 400/200, alerts, backup verified"}

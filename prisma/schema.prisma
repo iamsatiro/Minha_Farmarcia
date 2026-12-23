@@ -1,0 +1,321 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AppConfig {
+  id                      Int      @id @default(1)
+  defaultCep              String?  @map("default_cep")
+  expiryAlertCriticalDays Int      @default(30) @map("expiry_alert_critical_days")
+  expiryAlertWarningDays  Int      @default(60) @map("expiry_alert_warning_days")
+  expiryAlertInfoDays     Int      @default(90) @map("expiry_alert_info_days")
+  dosageTolerancePct      Float    @default(5.0) @map("dosage_tolerance_pct")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@map("app_config")
+}
+
+model Profile {
+  id            String         @id @default(cuid())
+  name          String         @unique
+  icon          String?
+  isPet         Boolean        @default(false) @map("is_pet")
+  sortOrder     Int            @default(0) @map("sort_order")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  items         Item[]
+  prescriptions Prescription[]
+
+  @@map("profiles")
+}
+
+model Item {
+  id                 String             @id @default(cuid())
+  profileId          String             @map("profile_id")
+  name               String
+  category           String             // MEDICAMENTO | VITAMINA | SUPLEMENTO
+  drugType           String             @default("NAO_APLICAVEL") @map("drug_type") // REFERENCIA | GENERICO | SIMILAR | NAO_APLICAVEL
+  activeIngredient   String             @map("active_ingredient")
+  brand              String?
+  dosageValue        Float?             @map("dosage_value")
+  dosageUnit         String?            @map("dosage_unit")
+  presentation       String?
+  referenceItemId    String?            @map("reference_item_id")
+  anvisaLeafletUrl   String?            @map("anvisa_leaflet_url")
+  minStockUnits      Float              @default(0) @map("min_stock_units")
+  dosageTolerancePct Float?             @map("dosage_tolerance_pct")
+  allowHalfPill      Boolean            @default(false) @map("allow_half_pill")
+  notes              String?
+  isArchived         Boolean            @default(false) @map("is_archived")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  profile       Profile            @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  referenceItem Item?              @relation("ItemReference", fields: [referenceItemId], references: [id], onDelete: SetNull)
+  equivalents   Item[]             @relation("ItemReference")
+  prescriptions PrescriptionItem[]
+  lots                 StockLot[]
+  regimens             DosageRegimen[]
+  movements            StockMovement[]
+  priceEntries         PriceEntry[]
+  approvedCombinations  ApprovedCombination[]     @relation("CombinationTarget")
+  combinationParts      ApprovedCombinationPart[]
+  vitaminNutrients      VitaminNutrient[]
+  purchaseDecisionItems PurchaseDecisionItem[]
+
+  @@index([profileId, isArchived])
+  @@index([referenceItemId])
+  @@map("items")
+}
+
+model Prescription {
+  id               String             @id @default(cuid())
+  profileId        String             @map("profile_id")
+  title            String
+  prescriberName   String?            @map("prescriber_name")
+  issuedAt         DateTime?          @map("issued_at")
+  expiresAt        DateTime?          @map("expires_at")
+  isControlled     Boolean            @default(false) @map("is_controlled")
+  storageKey       String             @unique @map("storage_key")
+  originalFilename String             @map("original_filename")
+  mimeType         String             @map("mime_type")
+  sizeBytes        Int                @map("size_bytes")
+  createdAt        DateTime           @default(now()) @map("created_at")
+
+  profile Profile            @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  items   PrescriptionItem[]
+
+  @@index([profileId, issuedAt])
+  @@index([expiresAt])
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  prescriptionId String @map("prescription_id")
+  itemId         String @map("item_id")
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  item         Item         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@id([prescriptionId, itemId])
+  @@map("prescription_items")
+}
+
+model StockLot {
+  id               String          @id @default(cuid())
+  itemId           String          @map("item_id")
+  lotCode          String?         @map("lot_code")
+  expiryDate       DateTime        @map("expiry_date")
+  initialQuantity  Float           @map("initial_quantity")
+  remainingQuantity Float          @map("remaining_quantity")
+  unitCost         Float?          @map("unit_cost")
+  sourcePurchaseId String?         @map("source_purchase_id")
+  status           String          @default("ATIVO") // ATIVO | ESGOTADO | VENCIDO | DESCARTADO
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  item      Item            @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  movements StockMovement[]
+
+  @@index([itemId, status, expiryDate])
+  @@index([expiryDate])
+  @@map("stock_lots")
+}
+
+model DosageRegimen {
+  id                 String          @id @default(cuid())
+  itemId             String          @map("item_id")
+  mode               String          // CONTINUO | POR_DIAS | CICLO
+  dosePerDay         Float           @map("dose_per_day")
+  startDate          String          @map("start_date") // YYYY-MM-DD
+  durationDays       Int?            @map("duration_days")
+  daysOn             Int?            @map("days_on")
+  daysOff            Int?            @map("days_off")
+  effectiveDailyRate Float?          @map("effective_daily_rate")
+  lastDeductedDate   String?         @map("last_deducted_date") // YYYY-MM-DD
+  isActive           Boolean         @default(true) @map("is_active")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  item      Item            @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  movements StockMovement[]
+
+  @@index([itemId, isActive])
+  @@map("dosage_regimens")
+}
+
+model StockMovement {
+  id            String         @id @default(cuid())
+  itemId        String         @map("item_id")
+  lotId         String?        @map("lot_id")
+  regimenId     String?        @map("regimen_id")
+  type          String         // ENTRADA | BAIXA_AUTO | BAIXA_MANUAL | CONCILIACAO | DESCARTE
+  quantityDelta Float          @map("quantity_delta")
+  referenceDate String?        @map("reference_date") // YYYY-MM-DD for BAIXA_AUTO idempotency
+  reason        String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  item    Item           @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  lot     StockLot?      @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  regimen DosageRegimen? @relation(fields: [regimenId], references: [id], onDelete: SetNull)
+
+  @@unique([regimenId, referenceDate])
+  @@index([itemId, createdAt])
+  @@map("stock_movements")
+}
+
+model Store {
+  id                       String       @id @default(cuid())
+  name                     String       @unique
+  slug                     String       @unique
+  baseUrl                  String?      @map("base_url")
+  defaultShippingBrl       Float        @default(0) @map("default_shipping_brl")
+  freeShippingThresholdBrl Float?       @map("free_shipping_threshold_brl")
+  supportsFreePickup       Boolean      @default(false) @map("supports_free_pickup")
+  isActive                 Boolean      @default(true) @map("is_active")
+  createdAt                DateTime     @default(now()) @map("created_at")
+  updatedAt                DateTime               @updatedAt @map("updated_at")
+  priceEntries             PriceEntry[]
+  purchaseDecisionItems    PurchaseDecisionItem[]
+
+  @@map("stores")
+}
+
+model PriceEntry {
+  id                  String   @id @default(cuid())
+  itemId              String   @map("item_id")
+  storeId             String   @map("store_id")
+  entryKind           String   @map("entry_kind") // COTACAO | PAGO
+  source              String   // MANUAL | CSV | GEMINI_VISION | API_INGEST
+  observedAt          DateTime @map("observed_at")
+  totalPriceBrl       Float    @map("total_price_brl")
+  shippingItemBrl     Float?   @map("shipping_item_brl")
+  currencyOriginal    String?  @map("currency_original")
+  priceOriginal       Float?   @map("price_original")
+  fxRateUsed          Float?   @map("fx_rate_used")
+  quantityPerPack     Float    @map("quantity_per_pack")
+  packCount           Int      @default(1) @map("pack_count")
+  dosesPerUnit        Float    @default(1) @map("doses_per_unit")
+  pricePerPackUnit    Float    @map("price_per_pack_unit")
+  pricePerDose        Float    @map("price_per_dose")
+  unitPriceNormalized Float?   @map("unit_price_normalized")
+  productUrl          String?  @map("product_url")
+  externalRef         String?  @map("external_ref")
+  isVoided            Boolean  @default(false) @map("is_voided")
+  voidReason          String?  @map("void_reason")
+  notes               String?
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  item  Item  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@unique([storeId, externalRef])
+  @@index([itemId, observedAt])
+  @@index([storeId, observedAt])
+  @@map("price_entries")
+}
+
+model ApprovedCombination {
+  id               String                    @id @default(cuid())
+  targetItemId     String                    @map("target_item_id")
+  label            String
+  totalDosageValue Float                     @map("total_dosage_value")
+  dosageUnit       String                    @map("dosage_unit")
+  deviationPct     Float                     @map("deviation_pct")
+  approvedByNote   String?                   @map("approved_by_note")
+  isActive         Boolean                   @default(true) @map("is_active")
+  createdAt        DateTime                  @default(now()) @map("created_at")
+
+  targetItem Item                      @relation("CombinationTarget", fields: [targetItemId], references: [id], onDelete: Restrict)
+  parts      ApprovedCombinationPart[]
+
+  @@index([targetItemId, isActive])
+  @@map("approved_combinations")
+}
+
+model ApprovedCombinationPart {
+  id              String @id @default(cuid())
+  combinationId   String @map("combination_id")
+  componentItemId String @map("component_item_id")
+  quantityPerDose Float  @map("quantity_per_dose")
+
+  combination   ApprovedCombination @relation(fields: [combinationId], references: [id], onDelete: Cascade)
+  componentItem Item                @relation(fields: [componentItemId], references: [id], onDelete: Restrict)
+
+  @@map("approved_combination_parts")
+}
+
+model VitaminNutrient {
+  id               String   @id @default(cuid())
+  itemId           String   @map("item_id")
+  nutrientName     String   @map("nutrient_name")
+  displayName      String   @map("display_name")
+  amountPerDose    Float?   @map("amount_per_dose")
+  amountUnit       String?  @map("amount_unit")
+  dailyValuePct    Float?   @map("daily_value_pct")
+  servingSizeLabel String?  @map("serving_size_label")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([nutrientName])
+  @@index([itemId])
+  @@map("vitamin_nutrients")
+}
+
+model PurchaseDecision {
+  id                  String                 @id @default(cuid())
+  decidedAt           DateTime               @default(now()) @map("decided_at")
+  cepUsed             String?                @map("cep_used")
+  horizonDays         Int                    @default(30) @map("horizon_days")
+  recommendedStrategy String                 @map("recommended_strategy") // SINGLE_STORE | SPLIT_BASKET
+  recommendedTotalBrl Float                  @map("recommended_total_brl")
+  chosenStrategy      String                 @map("chosen_strategy") // SINGLE_STORE | SPLIT_BASKET | MANUAL_OVERRIDE
+  actualTotalBrl      Float                  @map("actual_total_brl")
+  actualShippingBrl   Float                  @default(0) @map("actual_shipping_brl")
+  overrideReason      String?                @map("override_reason")
+  estimatedSavingsBrl Float                  @default(0) @map("estimated_savings_brl")
+  fulfillmentStatus   String                 @default("RECEBIDO") @map("fulfillment_status") // PENDENTE_ENTREGA | RECEBIDO
+  createdAt           DateTime               @default(now()) @map("created_at")
+  items               PurchaseDecisionItem[]
+
+  @@index([fulfillmentStatus, decidedAt])
+  @@map("purchase_decisions")
+}
+
+model PurchaseDecisionItem {
+  id            String @id @default(cuid())
+  decisionId    String @map("decision_id")
+  itemId        String @map("item_id")
+  storeId       String @map("store_id")
+  priceEntryId  String? @map("price_entry_id")
+  quantityPacks Int    @default(1) @map("quantity_packs")
+  unitsPerPack  Float  @map("units_per_pack")
+  unitPriceBrl  Float  @map("unit_price_brl")
+  subtotalBrl   Float  @map("subtotal_brl")
+  shippingMode  String @default("DELIVERY") @map("shipping_mode") // DELIVERY | FREE_PICKUP
+  lotCreatedId  String? @map("lot_created_id")
+
+  decision PurchaseDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  item     Item             @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  store    Store            @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@index([decisionId])
+  @@map("purchase_decision_items")
+}
+
+model AiExtractionLog {
+  id        String   @id @default(cuid())
+  mode      String   // COTACAO_PRINT | NOTA_FISCAL | ROTULO_VD | RECEITA
+  modelUsed String   @map("model_used")
+  status    String   // OK | INVALID_OUTPUT | RATE_LIMIT | TIMEOUT | ERROR
+  latencyMs Int      @map("latency_ms")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([mode, status])
+  @@map("ai_extraction_logs")
+}
