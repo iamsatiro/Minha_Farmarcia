@@ -1,0 +1,24 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: minha-farmacia-store-minha-farmacia_web_1
+      APP_PORT: 3000
+      PROXY_AUTH_ADD: "false"
+
+  web:
+    image: ghcr.io/iamsatiro/minha-farmarcia:latest
+    restart: on-failure
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: file:/app/data/minha-farmacia.db
+      UPLOADS_DIR: /app/uploads
+      APP_PASSWORD: ${APP_PASSWORD}
+      SESSION_SECRET: ${APP_SEED}
+      COOKIE_SECURE: "false"
+      TRUST_PROXY: "true"
+      TZ: America/Sao_Paulo
+    volumes:
+      - ${APP_DATA_DIR}/data:/app/data
+      - ${APP_DATA_DIR}/uploads:/app/uploads

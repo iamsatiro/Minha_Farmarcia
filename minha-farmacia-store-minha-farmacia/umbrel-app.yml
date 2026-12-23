@@ -1,0 +1,30 @@
+manifestVersion: 1
+id: minha-farmacia-store-minha-farmacia
+category: utilities
+name: Minha Farmácia
+version: "1.0.0"
+tagline: "Gestão familiar de medicamentos, vitaminas, estoque FEFO e compra do mês"
+description: >-
+  Minha Farmácia é um aplicativo web PWA self-hosted para gestão familiar
+  multi-perfil (Eu, Esposa, Filho, Pet e Uso Geral) de medicamentos, vitaminas
+  e suplementos. Controla estoque por lote e validade (FEFO), baixa automática
+  por posologia, cofre de receitas médicas em PDF/imagem, histórico imutável de
+  preço por dose, comparador de dosagens alternativas e %VD, simulador de Compra
+  do Mês com frete/retirada e extração assistida via Gemini Vision.
+developer: "iamsatiro"
+website: "https://github.com/iamsatiro/Minha_Farmarcia"
+dependencies: []
+repo: "https://github.com/iamsatiro/Minha_Farmarcia"
+support: "https://github.com/iamsatiro/Minha_Farmarcia/issues"
+port: 3090
+gallery: []
+icon: "https://raw.githubusercontent.com/iamsatiro/Minha_Farmarcia/main/minha-farmacia-store-minha-farmacia/icon.svg"
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: >-
+  Versão 1.0.0 com controle de estoque FEFO, posologia automática, cofre de
+  receitas, comparador de dosagens e %VD, simulador de Compra do Mês e extração
+  sob demanda via Gemini Vision.
+submitter: "iamsatiro"
+submission: "https://github.com/iamsatiro/Minha_Farmarcia"
